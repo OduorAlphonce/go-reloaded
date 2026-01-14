@@ -53,3 +53,24 @@ func hexToDecimal(s string) string {
 
 	return strings.Join(words, " ")
 }
+
+// function that emcapsulates both the up flag and the integer position of the words before the flag
+func IsUpperN(s string) string {
+	words := strings.Fields(s)
+	// result := []string{}
+
+	for i := 0; i < len(words); i++ {
+		// condition for when the flag argument is only one
+		if strings.HasPrefix(words[i], "(up)") {
+			start := i - 1
+			for j := start; j < i; j++ {
+				words[j] = strings.ToUpper(s)
+			}
+		}
+
+		// condition for when the flag arguments are more than one i.e (up,2)
+		if strings.HasPrefix(words[i+1], "(up,)") {
+			sections := strings.Split(words[0], " ")
+		}
+	}
+}
