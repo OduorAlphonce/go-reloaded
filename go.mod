@@ -1,3 +1,3 @@
-module pisicine
+module go-reloaded
 
 go 1.24.3
