@@ -21,8 +21,8 @@ func main() {
 	sentence := "It has been 10 (bin) years"
 	fmt.Println(binToDecimal(sentence))
 
-	// input := "Ready, set, go (up) !"
-	// fmt.Println(IsUpperN(input))
+	case1 := "Ready, set, go (up) !"
+	fmt.Println(ToUpperN(case1))
 
 	// sentence := "I should stop SHOUTING(low)"
 	// fmt.Println(IsLowerN(sentence))
@@ -80,3 +80,41 @@ func hexToDecimal(s string) string {
 }
 
 // function that emcapsulates both the up flag and the integer position of the words before the flag
+func ToUpperN(s string) string {
+	words := strings.Fields(s)
+
+	for i := 0; i < len(words); i++ {
+
+		// when the flag is (up)
+		if words[i] == "(up)" && i > 0 {
+			words[i-1] = strings.ToUpper(words[i-1])
+			continue
+		}
+
+		// when the flag is (up,n)
+		if strings.HasPrefix(words[i], "(up") {
+			// check if the next word exist
+			if i+1 >= len(words) {
+				continue
+			}
+
+			sections := strings.Split(words[i+1], ")")
+			if len(sections) == 0 {
+				continue
+			}
+			num, err := strconv.Atoi(strings.TrimSpace(sections[0]))
+			if err != nil {
+				continue
+			}
+			start := i - num
+			// check to handle panic index out of range
+			if start < 0 {
+				start = 0
+			}
+			for j := start; j < i; j++ {
+				words[j] = strings.ToUpper(words[j])
+			}
+		}
+	}
+	return strings.Join(words, " ")
+}
