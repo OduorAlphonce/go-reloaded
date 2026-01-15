@@ -69,8 +69,45 @@ func IsUpperN(s string) string {
 		}
 
 		// condition for when the flag arguments are more than one i.e (up,2)
-		if strings.HasPrefix(words[i+1], "(up,)") {
-			sections := strings.Split(words[0], " ")
+		if strings.HasPrefix(words[i+1], "(up,") {
+			sections := strings.Split(words[i+1], ")")
+			if len(sections) >= 2 {
+				num, err := strconv.Atoi(strings.TrimSuffix(sections[0], " "))
+				if err == nil {
+					start := i - num
+					for j := start; j < i; i++ {
+						words[j] = strings.ToUpper(s)
+					}
+				}
+			}
+
 		}
 	}
+	return strings.Join(words, " ")
+}
+
+func IsLowerN(s string) string {
+	words := strings.Fields(s)
+
+	for i := 0; i < len(words); i++ {
+		if strings.HasPrefix(words[i], "(low)") {
+			start := i - 1
+			for j := start; j < i; j++ {
+				words[j] = strings.ToLower(s)
+			}
+		}
+		if strings.HasPrefix(words[i+1], "(up,") {
+			sections := strings.Split(words[i+1], ")")
+			if len(sections) >= 2 {
+				num, err := strconv.Atoi(strings.TrimSuffix(words[i+1], " "))
+				if err == nil {
+					start := i - num
+					for j := start; j < i; j++ {
+						words[j] = strings.ToLower(s)
+					}
+				}
+			}
+		}
+	}
+	return strings.Join(words, " ")
 }
