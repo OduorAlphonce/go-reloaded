@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 func main() {
@@ -21,11 +22,14 @@ func main() {
 	sentence := "It has been 10 (bin) years"
 	fmt.Println(binToDecimal(sentence))
 
-	case1 := "Ready, set, go (up) !"
+	case1 := "Ready, set, go (up,2) !"
 	fmt.Println(ToUpperN(case1))
 
-	// sentence := "I should stop SHOUTING(low)"
-	// fmt.Println(IsLowerN(sentence))
+	case2 := "Ready, Hit The Gym (low,2)"
+	fmt.Println(ToLowerN(case2))
+
+	case3 := "Welcome to the Brooklyn bridge (cap,2)"
+	fmt.Println(cap(case3))
 }
 
 // bin function replaces the previous word with the binary value
@@ -82,39 +86,119 @@ func hexToDecimal(s string) string {
 // function that emcapsulates both the up flag and the integer position of the words before the flag
 func ToUpperN(s string) string {
 	words := strings.Fields(s)
+	results := []string{}
 
 	for i := 0; i < len(words); i++ {
 
 		// when the flag is (up)
-		if words[i] == "(up)" && i > 0 {
-			words[i-1] = strings.ToUpper(words[i-1])
-			continue
+		if words[i] == "(up)" && len(results) > 0 {
+			results[len(results)-1] = strings.ToUpper(results[len(results)-1])
+			continue // skip flag
 		}
 
-		// when the flag is (up,n)
-		if strings.HasPrefix(words[i], "(up") {
-			// check if the next word exist
-			if i+1 >= len(words) {
-				continue
-			}
-
-			sections := strings.Split(words[i+1], ")")
-			if len(sections) == 0 {
-				continue
-			}
-			num, err := strconv.Atoi(strings.TrimSpace(sections[0]))
+		// when flag is (up,n)
+		if strings.HasPrefix(words[i], "(up,") && strings.HasSuffix(words[i], ")") {
+			flagStr := strings.TrimSuffix(strings.TrimPrefix(words[i], "(up,"), ")")
+			num, err := strconv.Atoi(flagStr)
 			if err != nil {
 				continue
 			}
-			start := i - num
+			start := len(results) - num
 			// check to handle panic index out of range
 			if start < 0 {
 				start = 0
 			}
-			for j := start; j < i; j++ {
-				words[j] = strings.ToUpper(words[j])
+			for j := start; j < len(results); j++ {
+				results[j] = strings.ToUpper(results[j])
 			}
+			continue // skip flag
+		}
+		// add the normal words back to the slice
+		results = append(results, words[i])
+	}
+	return strings.Join(results, " ")
+}
+
+func ToLowerN(s string) string {
+	words := strings.Fields(s)
+	results := []string{}
+
+	for i := 0; i < len(words); i++ {
+
+		// when the flag is (low)
+		if words[i] == "(low)" && len(results) > 0 {
+			results[len(results)-1] = strings.ToLower(results[len(results)-1])
+			continue // skip flag
+		}
+
+		// when flag is (low,n)
+		if strings.HasPrefix(words[i], "(low,") && strings.HasSuffix(words[i], ")") {
+			flagStr := strings.TrimSuffix(strings.TrimPrefix(words[i], "(low,"), ")")
+			num, err := strconv.Atoi(flagStr)
+			if err != nil {
+				continue
+			}
+			start := len(results) - num
+			// check to handle panic index out of range
+			if start < 0 {
+				start = 0
+			}
+			for j := start; j < len(results); j++ {
+				results[j] = strings.ToLower(results[j])
+			}
+			continue // skip flag
+		}
+		// add the normal words back to the slice
+		results = append(results, words[i])
+	}
+	return strings.Join(results, " ")
+}
+
+func capitalizeN(word string, n int) string {
+	if word == "" || n <= 0 {
+		return word
+	}
+
+	runes := []rune(word)
+	if n > len(runes) {
+		n = len(runes)
+	}
+
+	for i := 0; i < n; i++ {
+		runes[i] = unicode.ToUpper(runes[i])
+	}
+
+	return string(runes)
+}
+
+func cap(s string) string {
+	words := strings.Fields(s)
+	result := make([]string, 0, len(words))
+
+	for i := 0; i < len(words); i++ {
+		// Skip cap tokens themselves
+		if strings.HasPrefix(words[i], "(cap") {
+			continue
+		}
+
+		// Check next token for (cap) or (cap,n)
+		if i+1 < len(words) && strings.HasPrefix(words[i+1], "(cap") {
+			n := 1 // default
+
+			token := strings.Trim(words[i+1], "()") // "cap" or "cap,3"
+			parts := strings.Split(token, ",")
+
+			if len(parts) == 2 {
+				if val, err := strconv.Atoi(parts[1]); err == nil {
+					n = val
+				}
+			}
+
+			result = append(result, capitalizeN(words[i], n))
+		} else {
+			result = append(result, words[i])
 		}
 	}
-	return strings.Join(words, " ")
+
+	return strings.Join(result, " ")
 }
