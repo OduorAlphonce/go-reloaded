@@ -10,29 +10,59 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"unicode"
 )
 
 func main() {
-	input := "1E (hex) files were added"
-	fmt.Println(hexToDecimal(input))
+	// input := "1E (hex) files were added"
+	// fmt.Println(hexToDecimal(input))
 
-	sentence := "It has been 10 (bin) years"
-	fmt.Println(binToDecimal(sentence))
+	// sentence := "It has been 10 (bin) years"
+	// fmt.Println(binToDecimal(sentence))
 
-	case1 := "Ready, set, go (up,2) !"
-	fmt.Println(upperN(case1))
+	// case1 := "Ready, set, go (up,2) !"
+	// fmt.Println(upperN(case1))
 
-	case2 := "Ready, Hit The GYM (low,2)"
-	fmt.Println(lowerN(case2))
+	// case2 := "Ready, Hit The GYM (low,2)"
+	// fmt.Println(lowerN(case2))
 
-	case3 := "Welcome to the Brooklyn bridge (cap,2)"
-	fmt.Println(capN(case3))
+	// case3 := "Welcome to the Brooklyn bridge (cap,2)"
+	// fmt.Println(capN(case3))
 
-	article := "There it was. A amazing rock!"
-	fmt.Println(articleAToAn(article))
+	// article := "There it was. A amazing rock!"
+	// fmt.Println(articleAToAn(article))
+
+	if len(os.Args) != 3 {
+		fmt.Println("Usage: go run . <input> <output>")
+		return
+	}
+
+	inputFile := os.Args[1]
+	outputFile := os.Args[2]
+
+	data, err := os.ReadFile(inputFile)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	text := string(data)
+
+	text = hexToDecimal(text)
+	text = binToDecimal(text)
+	text = upperN(text)
+	text = lowerN(text)
+	text = capN(text)
+	text = articleAToAn(text)
+	text = formatPunctuation(text)
+
+	err = os.WriteFile(outputFile, []byte(text), 0o644)
+	if err != nil {
+		fmt.Println(err)
+	}
 }
 
 // bin function replaces the previous word with the binary value
@@ -231,4 +261,72 @@ func startswithVowel(word string) bool {
 		}
 	}
 	return false
+}
+
+// function to remove extra spaces so that no space between word and punctuations
+func cleanToken(token string) string {
+	return strings.Trim(token, ".,!?")
+}
+
+// make strict punctuations checker
+func formatPunctuation(s string) string {
+	var result []rune
+	space := false
+
+	for i := 0; i < len(s); i++ {
+		r := rune(s[i])
+
+		if unicode.IsSpace(r) {
+			space = true
+			continue
+		}
+
+		if strings.ContainsRune(".,!?:;", r) {
+			// remove space before punctuation
+			if len(result) > 0 && result[len(result)-1] == ' ' {
+				result = result[:len(result)-1]
+			}
+			result = append(result, r)
+			space = false
+			continue
+		}
+
+		if space {
+			result = append(result, ' ')
+			space = false
+		}
+
+		result = append(result, r)
+	}
+
+	return strings.TrimSpace(string(result))
+}
+
+// fix single quote and double quote situations
+func fixQuotes(s string) string {
+	runes := []rune(s)
+	inQuote := false
+	lastQuote := -1
+
+	for i, r := range runes {
+		if r == '\'' {
+			if !inQuote {
+				inQuote = true
+				lastQuote = i
+			} else {
+				// remove spaces after opening '
+				for lastQuote+1 < i && runes[lastQuote+1] == ' ' {
+					runes = append(runes[:lastQuote+1], runes[lastQuote+2:]...)
+					i--
+				}
+				// remove spaces before closing '
+				for i-1 > lastQuote && runes[i-1] == ' ' {
+					runes = append(runes[:i-1], runes[i:]...)
+					i--
+				}
+				inQuote = false
+			}
+		}
+	}
+	return string(runes)
 }
