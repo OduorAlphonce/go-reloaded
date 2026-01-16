@@ -23,13 +23,16 @@ func main() {
 	fmt.Println(binToDecimal(sentence))
 
 	case1 := "Ready, set, go (up,2) !"
-	fmt.Println(ToUpperN(case1))
+	fmt.Println(upperN(case1))
 
-	case2 := "Ready, Hit The Gym (low,2)"
-	fmt.Println(ToLowerN(case2))
+	case2 := "Ready, Hit The GYM (low,2)"
+	fmt.Println(lowerN(case2))
 
 	case3 := "Welcome to the Brooklyn bridge (cap,2)"
-	fmt.Println(cap(case3))
+	fmt.Println(capN(case3))
+
+	article := "There it was. A amazing rock!"
+	fmt.Println(articleAToAn(article))
 }
 
 // bin function replaces the previous word with the binary value
@@ -84,7 +87,7 @@ func hexToDecimal(s string) string {
 }
 
 // function that emcapsulates both the up flag and the integer position of the words before the flag
-func ToUpperN(s string) string {
+func upperN(s string) string {
 	words := strings.Fields(s)
 	results := []string{}
 
@@ -119,7 +122,7 @@ func ToUpperN(s string) string {
 	return strings.Join(results, " ")
 }
 
-func ToLowerN(s string) string {
+func lowerN(s string) string {
 	words := strings.Fields(s)
 	results := []string{}
 
@@ -171,7 +174,7 @@ func capitalizeN(word string, n int) string {
 	return string(runes)
 }
 
-func cap(s string) string {
+func capN(s string) string {
 	words := strings.Fields(s)
 	result := make([]string, 0, len(words))
 
@@ -201,4 +204,31 @@ func cap(s string) string {
 	}
 
 	return strings.Join(result, " ")
+}
+
+// handle the change of article a to an where necessarry
+func articleAToAn(s string) string {
+	words := strings.Fields(s)
+	for i := 0; i < len(words)-1; i++ {
+		current := words[i]
+		next := words[i+1]
+
+		if strings.EqualFold(current, "a") && startswithVowel(next) {
+			if current == "A" {
+				words[i] = "An"
+			} else {
+				words[i] = "an"
+			}
+		}
+	}
+	return strings.Join(words, " ")
+}
+
+func startswithVowel(word string) bool {
+	for _, r := range word {
+		if unicode.IsLetter(r) {
+			return strings.ContainsRune("aeiouhAEIOUH", r)
+		}
+	}
+	return false
 }
