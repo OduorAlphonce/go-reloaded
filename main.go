@@ -29,304 +29,198 @@ func main() {
 	// case2 := "Ready, Hit The GYM (low,2)"
 	// fmt.Println(lowerN(case2))
 
-	// case3 := "Welcome to the Brooklyn bridge (cap,2)"
+	// case3 := "Welcome to the Brooklyn bridge (cap)"
 	// fmt.Println(capN(case3))
 
 	// article := "There it was. A amazing rock!"
 	// fmt.Println(articleAToAn(article))
 
 	if len(os.Args) != 3 {
-		fmt.Println("Usage: go run . <input> <output>")
+		fmt.Println("Usage: go run . <sample.txt> <result.txt>")
 		return
 	}
 
-	inputFile := os.Args[1]
-	outputFile := os.Args[2]
-
-	data, err := os.ReadFile(inputFile)
+	data, err := os.ReadFile(os.Args[1])
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 
 	text := string(data)
-
-	text = hexToDecimal(text)
-	text = binToDecimal(text)
-	text = upperN(text)
-	text = lowerN(text)
-	text = capN(text)
-	text = articleAToAn(text)
+	text = processFormatters(text)
+	text = articleAtoAn(text)
 	text = formatPunctuation(text)
+	text = fixQuotes(text)
 
-	err = os.WriteFile(outputFile, []byte(text), 0o644)
+	err = os.WriteFile(os.Args[2], []byte(text), 0o644)
 	if err != nil {
 		fmt.Println(err)
 	}
 }
 
-// bin function replaces the previous word with the binary value
-func binToDecimal(s string) string {
-	words := strings.Fields(s)
-	result := make([]string, 0, len(words))
+/* =========== CORE LOGIC ============= */
 
+// ADDED  a formatting function to handle all test case and remove duplication
+func processFormatters(s string) string {
+	words := strings.Fields(s)
 	for i := 0; i < len(words); i++ {
-		if words[i] == "(bin)" {
-			continue
-		}
-		// convert current word if next word is a flag
-		if i+1 < len(words) && words[i+1] == "(bin)" {
-			dec, err := strconv.ParseInt(words[i], 2, 64)
+		word := words[i]
+
+		// Handle (hex) and (bin)
+		if word == "(hex)" && i > 0 {
+			val, err := strconv.ParseInt(words[i-1], 16, 64)
 			if err == nil {
-				result = append(result, fmt.Sprintf("%d", dec))
-			} else {
-				// fallback for invalid bin
-				result = append(result, words[i])
+				words[i-1] = fmt.Sprintf("%d", val)
+				words = append(words[:i], words[i+1:]...)
+				i--
 			}
-			continue
-		}
-		result = append(result, words[i])
-	}
-	return strings.Join(result, " ")
-}
-
-// hex function replaces the previous word with the hexadecimal value
-// still need to terminate the flag
-func hexToDecimal(s string) string {
-	words := strings.Fields(s)
-	result := make([]string, 0, len(words))
-	for i := 0; i < len(words); i++ {
-		// skip the flag
-		if words[i] == "(hex)" {
-			continue
-		}
-		// convert current word if next word is a flag
-		if i+1 < len(words) && words[i+1] == "(hex)" {
-			dec, err := strconv.ParseInt(words[i], 16, 64)
+		} else if word == "(bin)" && i > 0 {
+			val, err := strconv.ParseInt(words[i-1], 2, 64)
 			if err == nil {
-				result = append(result, fmt.Sprintf("%d", dec))
+				words[i-1] = fmt.Sprintf("%d", val)
+				words = append(words[:i], words[i+1:]...)
+				i--
+			}
+		} else if strings.HasPrefix(word, "(up") || strings.HasPrefix(word, "(low") || strings.HasPrefix(word, "(cap") {
+			// Handle (up, n), (low, n), (cap, n) or (up), etc.
+			flag := ""
+			n := 1
+
+			if strings.Contains(word, ",") {
+				// Case: (up, 2)
+				flag = word[1:strings.Index(word, ",")]
+				numberStr := ""
+				if i+1 < len(words) {
+					numberStr = strings.Trim(words[i+1], ")")
+					if val, err := strconv.Atoi(numberStr); err == nil {
+						n = val
+						// Remove the number part from slice
+						words = append(words[:i+1], words[i+2:]...)
+					}
+				}
 			} else {
-				// fallback for invalid hex
-				result = append(result, words[i])
+				// Case: (up)
+				flag = strings.Trim(word, "()")
 			}
-			continue
+
+			// Apply transformation to N preceding words
+			applyToN(&words, i-1, n, flag)
+			// Remove the flag part from slice
+			words = append(words[:i], words[i+1:]...)
+			i--
 		}
-		result = append(result, words[i])
 	}
-	return strings.Join(result, " ")
+	return strings.Join(words, " ")
 }
 
-// function that emcapsulates both the up flag and the integer position of the words before the flag
-func upperN(s string) string {
-	words := strings.Fields(s)
-	results := []string{}
-
-	for i := 0; i < len(words); i++ {
-
-		// when the flag is (up)
-		if words[i] == "(up)" && len(results) > 0 {
-			results[len(results)-1] = strings.ToUpper(results[len(results)-1])
-			continue // skip flag
+func applyToN(words *[]string, startIdx int, n int, flag string) {
+	count := 0
+	for j := startIdx; j >= 0 && count < n; j-- {
+		switch flag {
+		case "up":
+			(*words)[j] = strings.ToUpper((*words)[j])
+		case "low":
+			(*words)[j] = strings.ToLower((*words)[j])
+		case "cap":
+			(*words)[j] = capitalize((*words)[j])
 		}
-
-		// when flag is (up,n)
-		if strings.HasPrefix(words[i], "(up,") && strings.HasSuffix(words[i], ")") {
-			flagStr := strings.TrimSuffix(strings.TrimPrefix(words[i], "(up,"), ")")
-			num, err := strconv.Atoi(flagStr)
-			if err != nil {
-				continue
-			}
-			start := len(results) - num
-			// check to handle panic index out of range
-			if start < 0 {
-				start = 0
-			}
-			for j := start; j < len(results); j++ {
-				results[j] = strings.ToUpper(results[j])
-			}
-			continue // skip flag
-		}
-		// add the normal words back to the slice
-		results = append(results, words[i])
+		count++
 	}
-	return strings.Join(results, " ")
 }
 
-func lowerN(s string) string {
-	words := strings.Fields(s)
-	results := []string{}
-
-	for i := 0; i < len(words); i++ {
-
-		// when the flag is (low)
-		if words[i] == "(low)" && len(results) > 0 {
-			results[len(results)-1] = strings.ToLower(results[len(results)-1])
-			continue // skip flag
-		}
-
-		// when flag is (low,n)
-		if strings.HasPrefix(words[i], "(low,") && strings.HasSuffix(words[i], ")") {
-			flagStr := strings.TrimSuffix(strings.TrimPrefix(words[i], "(low,"), ")")
-			num, err := strconv.Atoi(flagStr)
-			if err != nil {
-				continue
-			}
-			start := len(results) - num
-			// check to handle panic index out of range
-			if start < 0 {
-				start = 0
-			}
-			for j := start; j < len(results); j++ {
-				results[j] = strings.ToLower(results[j])
-			}
-			continue // skip flag
-		}
-		// add the normal words back to the slice
-		results = append(results, words[i])
+func capitalize(s string) string {
+	if s == "" {
+		return ""
 	}
-	return strings.Join(results, " ")
-}
-
-func capitalizeN(word string, n int) string {
-	if word == "" || n <= 0 {
-		return word
+	runes := []rune(s)
+	runes[0] = unicode.ToUpper(runes[0])
+	// Usually, capitalization lowercase the rest
+	for i := 1; i < len(runes); i++ {
+		runes[i] = unicode.ToLower(runes[i])
 	}
-
-	runes := []rune(word)
-	if n > len(runes) {
-		n = len(runes)
-	}
-
-	for i := 0; i < n; i++ {
-		runes[i] = unicode.ToUpper(runes[i])
-	}
-
 	return string(runes)
 }
 
-func capN(s string) string {
-	words := strings.Fields(s)
-	result := make([]string, 0, len(words))
-
-	for i := 0; i < len(words); i++ {
-		// Skip cap tokens themselves
-		if strings.HasPrefix(words[i], "(cap") {
-			continue
-		}
-
-		// Check next token for (cap) or (cap,n)
-		if i+1 < len(words) && strings.HasPrefix(words[i+1], "(cap") {
-			n := 1 // default
-
-			token := strings.Trim(words[i+1], "()") // "cap" or "cap,3"
-			parts := strings.Split(token, ",")
-
-			if len(parts) == 2 {
-				if val, err := strconv.Atoi(parts[1]); err == nil {
-					n = val
-				}
-			}
-
-			result = append(result, capitalizeN(words[i], n))
-		} else {
-			result = append(result, words[i])
-		}
-	}
-
-	return strings.Join(result, " ")
-}
+/* =========== Atrciles A to An ========= */
 
 // handle the change of article a to an where necessarry
-func articleAToAn(s string) string {
+func articleAtoAn(s string) string {
 	words := strings.Fields(s)
+	vowels := "aeiouAEIOU"
 	for i := 0; i < len(words)-1; i++ {
-		current := words[i]
-		next := words[i+1]
-
-		if strings.EqualFold(current, "a") && startswithVowel(next) {
-			if current == "A" {
-				words[i] = "An"
+		word := strings.ToLower(words[i])
+		nextWord := words[i+1]
+		if (word == "a" || word == "an") && strings.ContainsRune(vowels, rune(nextWord[0])) {
+			if words[i] == "A" || words[i] == "a" {
+				if unicode.IsUpper(rune(words[i][0])) {
+					words[i] = "An"
+				} else {
+					words[i] = "an"
+				}
+			}
+		} else if (word == "an") && !strings.ContainsRune(vowels, rune(nextWord[0])) {
+			if unicode.IsUpper(rune(words[i][0])) {
+				words[i] = "A"
 			} else {
-				words[i] = "an"
+				words[i] = "a"
 			}
 		}
 	}
 	return strings.Join(words, " ")
 }
 
-func startswithVowel(word string) bool {
-	for _, r := range word {
-		if unicode.IsLetter(r) {
-			return strings.ContainsRune("aeiouhAEIOUH", r)
-		}
-	}
-	return false
-}
+/* ========== Punctuation ========= */
 
-// function to remove extra spaces so that no space between word and punctuations
-func cleanToken(token string) string {
-	return strings.Trim(token, ".,!?")
-}
+// function to remove extra spaces so that no space between word
 
-// make strict punctuations checker
 func formatPunctuation(s string) string {
-	var result []rune
-	space := false
-
-	for i := 0; i < len(s); i++ {
-		r := rune(s[i])
-
-		if unicode.IsSpace(r) {
-			space = true
-			continue
-		}
-
-		if strings.ContainsRune(".,!?:;", r) {
-			// remove space before punctuation
-			if len(result) > 0 && result[len(result)-1] == ' ' {
-				result = result[:len(result)-1]
-			}
-			result = append(result, r)
-			space = false
-			continue
-		}
-
-		if space {
-			result = append(result, ' ')
-			space = false
-		}
-
-		result = append(result, r)
+	puncs := ".,!?:;"
+	// Close gaps before punctuation: "word ." -> "word."
+	for _, p := range puncs {
+		strP := string(p)
+		s = strings.ReplaceAll(s, " "+strP, strP)
 	}
-
-	return strings.TrimSpace(string(result))
+	// Ensure gap after punctuation: "word.word" -> "word. word"
+	// and fix multiple punctuations like "word..."
+	result := ""
+	characters := []rune(s)
+	for i := 0; i < len(characters); i++ {
+		result += string(characters[i])
+		if strings.ContainsRune(puncs, characters[i]) {
+			if i+1 < len(characters) && !strings.ContainsRune(puncs, characters[i+1]) && characters[i+1] != ' ' {
+				result += " "
+			}
+		}
+	}
+	return strings.Join(strings.Fields(result), " ")
 }
 
-// fix single quote and double quote situations
-func fixQuotes(s string) string {
-	runes := []rune(s)
-	inQuote := false
-	lastQuote := -1
+/* ======= Quotes ======== */
 
-	for i, r := range runes {
-		if r == '\'' {
-			if !inQuote {
-				inQuote = true
-				lastQuote = i
+// fix single quote situations
+
+func fixQuotes(s string) string {
+	words := strings.Fields(s)
+	opening := true
+	for i := 0; i < len(words); i++ {
+		if words[i] == "'" {
+			if opening {
+				// Move quote to the next word
+				if i+1 < len(words) {
+					words[i+1] = "'" + words[i+1]
+					words = append(words[:i], words[i+1:]...)
+					opening = false
+				}
 			} else {
-				// remove spaces after opening '
-				for lastQuote+1 < i && runes[lastQuote+1] == ' ' {
-					runes = append(runes[:lastQuote+1], runes[lastQuote+2:]...)
+				// Move quote to previous word
+				if i-1 >= 0 {
+					words[i-1] = words[i-1] + "'"
+					words = append(words[:i], words[i+1:]...)
 					i--
+					opening = true
 				}
-				// remove spaces before closing '
-				for i-1 > lastQuote && runes[i-1] == ' ' {
-					runes = append(runes[:i-1], runes[i:]...)
-					i--
-				}
-				inQuote = false
 			}
 		}
 	}
-	return string(runes)
+	return strings.Join(words, " ")
 }
