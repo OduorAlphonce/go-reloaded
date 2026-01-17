@@ -10,7 +10,7 @@ func runTests(input string) string {
 	out = upperN(out)
 	out = lowerN(out)
 	out = capN(out)
-	out = articleAToAn(out)
+	out = articleAtoAn(out)
 	out = fixQuotes(out)
 	out = formatPunctuation(out)
 	return out
