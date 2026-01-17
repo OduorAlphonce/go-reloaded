@@ -85,7 +85,7 @@ func TestGoReloaded(t *testing.T) {
 		{
 			name:   "mixed flags and punctuation",
 			input:  "wow !! this is 101 (bin) percent amazing (up,2) !",
-			output: "wow!! this is 5 percent AMAZING!",
+			output: "wow!! this is 5 PERCENT AMAZING!",
 		},
 		{
 			name : "hex and bin test",
