@@ -5,11 +5,7 @@ import "testing"
 // helper to run the full pipeline
 func runTests(input string) string {
 	out := input
-	out = hexToDecimal(out)
-	out = binToDecimal(out)
-	out = upperN(out)
-	out = lowerN(out)
-	out = capN(out)
+	out = processFormatters(out)
 	out = articleAtoAn(out)
 	out = fixQuotes(out)
 	out = formatPunctuation(out)
@@ -19,7 +15,7 @@ func runTests(input string) string {
 func TestGoReloaded(t *testing.T) {
 	tests := []struct {
 		name   string
-	    input  string
+		input  string
 		output string
 	}{
 		{
@@ -84,13 +80,13 @@ func TestGoReloaded(t *testing.T) {
 		},
 		{
 			name:   "mixed flags and punctuation",
-			input:  "wow !! this is 101 (bin) percent amazing (up,2) !",
+			input:  "wow !! this is 101 (bin) percent amazing (up, 2) !",
 			output: "wow!! this is 5 PERCENT AMAZING!",
 		},
 		{
-			name : "hex and bin test",
-			input : "I have to pack 101 (bin) outfits. Packed 1a (hex) just to be sure",
-			output : "I have to pack 5 outfits. Packed 26 just to be sure",
+			name:   "hex and bin test",
+			input:  "I have to pack 101 (bin) outfits. Packed 1a (hex) just to be sure",
+			output: "I have to pack 5 outfits. Packed 26 just to be sure",
 		},
 	}
 
